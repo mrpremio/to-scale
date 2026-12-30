@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>To Scale</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="description" content="A demo of a daily five-question guessing game I made for friends. Make your best guess, then see how close you were." />
+    <!-- Only this folder's own files may load, and the page may not contact any server. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" id="tc" content="#5C8DF6" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta property="og:title" content="To Scale" />
+    <meta property="og:description" content="A demo of a daily five-question guessing game I made for friends. Make your best guess, then see how close you were." />
+    <link rel="icon" href="images/icon-180.png" />
+    <link rel="apple-touch-icon" href="images/icon-180.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="app"></main>
+    <div id="live" class="sr" aria-live="polite"></div>
+    <noscript>To Scale needs JavaScript.</noscript>
+    <!-- Plain scripts, not modules, so the game also runs by opening this file from disk. Order matters. -->
+    <script src="src/rules.js"></script>
+    <script src="src/questions.js"></script>
+    <script src="src/world.js"></script>
+    <script src="src/strips.js"></script>
+    <script src="src/controls.js"></script>
+    <script src="src/play.js"></script>
+    <script src="src/color.js"></script>
+    <script src="src/draw.js"></script>
+    <script src="src/map.js"></script>
+    <script src="src/card.js"></script>
+    <script src="src/game.js"></script>
+  </body>
+</html>

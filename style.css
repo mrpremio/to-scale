@@ -1,0 +1,1037 @@
+/* TO SCALE. One idea: a value is a length, measured from an edge.
+   ink = the world (facts, true values). white = your hand (what you hold, type or press).
+   field = the background, one strong colour. In dark mode the two swap. */
+@font-face {
+  font-family: Archivo;
+  src: url('fonts/archivo-subset.woff2') format('woff2');
+  font-weight: 500 800;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+:root {
+  --day: #5c8df6;
+  --deep: #07173f;
+  --f: var(--day);
+  --i: var(--deep);
+  --hand: #fff;
+  --handink: var(--deep);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --f: var(--deep);
+    --i: var(--day);
+    color-scheme: dark;
+  }
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+}
+body {
+  font:
+    500 17px/1.35 Archivo,
+    system-ui,
+    sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+  -webkit-font-smoothing: antialiased;
+  background: var(--f);
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  touch-action: manipulation;
+}
+button {
+  cursor: pointer;
+}
+#app {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  max-width: 430px;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 932px;
+  color: var(--i);
+  overflow: hidden;
+  padding: max(14px, env(safe-area-inset-top)) 0 max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  --pad: 20px;
+}
+:focus-visible {
+  outline: 3px solid var(--i);
+  outline-offset: 3px;
+}
+
+/* progress: the game so far, drawn as eight strips filled by score */
+.prog {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 0 var(--pad);
+  height: 26px;
+  flex: none;
+}
+.prog i {
+  flex: 1;
+  height: 12px;
+  position: relative;
+}
+.prog i::before,
+.prog i b {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--i);
+  clip-path: var(--end);
+}
+.prog i::before {
+  opacity: 0.2;
+}
+.prog i.now::before {
+  opacity: 0.5;
+}
+
+.prog button {
+  width: 44px;
+  height: 44px;
+  margin: -9px -8px -9px -14px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.prog button svg {
+  width: 11px;
+  height: 18px;
+}
+
+.head {
+  padding: 14px var(--pad) 0;
+  flex: none;
+  position: relative;
+}
+h1 {
+  font-weight: 720;
+  font-stretch: 88%;
+  font-size: 31px;
+  line-height: 1.05;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+/* strips */
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 14px var(--pad) 0;
+}
+.strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--h);
+  text-align: left;
+  touch-action: none;
+  transform: translate3d(0, var(--y), 0);
+  will-change: transform;
+  display: block;
+  width: 100%;
+}
+.strip .lay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--vr, 28px) 0 14px;
+}
+.strip .lay b {
+  font-weight: 680;
+  font-stretch: 92%;
+  font-size: clamp(18px, calc(var(--h) * 0.33), 23px);
+  line-height: 1.1;
+  white-space: nowrap;
+  transition: transform 0.18s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.strip .lay small {
+  display: block;
+  font-size: 13px;
+  font-weight: 550;
+  font-stretch: 96%;
+  line-height: 1.1;
+  margin-top: 3px;
+}
+.strip .lay small:empty {
+  display: none;
+}
+.strip .lay em {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 760;
+  font-stretch: 80%;
+  font-size: clamp(20px, calc(var(--h) * 0.42), 30px);
+  font-feature-settings: 'tnum';
+  white-space: nowrap;
+}
+.strip.told .lay b {
+  transition: none;
+}
+.strip.told .lay em {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  margin: 0;
+  text-align: right;
+}
+.strip .ink {
+  background: var(--i);
+  color: var(--f);
+}
+.strip .grip {
+  position: absolute;
+  right: calc(var(--vr, 28px) - 13px);
+  top: 50%;
+  width: 20px;
+  height: 12px;
+  margin-top: -6px;
+  border: solid var(--f);
+  border-width: 2px 0;
+  opacity: 0.6;
+}
+.strip.held .grip {
+  border-color: var(--handink);
+}
+.strip.moving {
+  z-index: 3;
+}
+.strip.settle {
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+.strip.held {
+  z-index: 4;
+}
+.strip.held .ink {
+  background: var(--hand);
+  color: var(--handink);
+}
+.strip:focus-visible {
+  outline-offset: -6px;
+  outline-color: var(--f);
+}
+
+/* the hand controls: one thing to drag and its value. The handle is a white circle everywhere */
+.num {
+  font-weight: 760;
+  white-space: nowrap;
+  line-height: 1;
+  font-feature-settings: 'tnum', 'lnum';
+  letter-spacing: -0.01em;
+}
+.ctl {
+  touch-action: none;
+  cursor: grab;
+  outline-offset: 4px;
+}
+.ctl.on {
+  cursor: grabbing;
+}
+.ctl::after {
+  content: '';
+  position: absolute;
+  inset: 0 -20px;
+}
+.set {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.dot {
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  width: 32px;
+  height: 32px;
+  margin-top: -16px;
+  border-radius: 50%;
+  background: var(--hand);
+  border: 3px solid var(--handink);
+  pointer-events: none;
+  z-index: 2;
+}
+.dot.ink {
+  background: var(--i);
+  border-color: var(--i);
+  z-index: 1;
+}
+.fig {
+  text-align: center;
+}
+.fig .num {
+  display: inline-block;
+  font-size: 76px;
+  font-stretch: 88%;
+}
+.fig small {
+  display: block;
+  font-size: 22px;
+  font-weight: 640;
+  line-height: 28px;
+}
+.fig small:empty {
+  display: none;
+}
+.rail {
+  position: relative;
+  height: 48px;
+  margin-top: 22px;
+}
+.rail i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 6px;
+  margin-top: -3px;
+  background: var(--i);
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 17px;
+  font-weight: 640;
+  line-height: 22px;
+  margin-top: 2px;
+  font-feature-settings: 'tnum';
+}
+.mark {
+  width: max-content;
+  text-align: center;
+  transition: opacity 0.25s;
+}
+.mark small {
+  display: block;
+  font-size: 17px;
+  font-weight: 620;
+  line-height: 22px;
+}
+.mark .num {
+  display: block;
+  font-size: 44px;
+  font-stretch: 80%;
+}
+.mark.you .num {
+  font-size: 30px;
+}
+.tellset .rail {
+  margin-top: 8px;
+}
+.mark.you {
+  margin-top: 2px;
+}
+.lab {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 640;
+  white-space: nowrap;
+  margin-bottom: 8px;
+  font-stretch: 88%;
+  font-feature-settings: 'tnum';
+}
+.lab b {
+  font-weight: 760;
+}
+.lab.second {
+  margin-top: 34px;
+}
+.lab.said {
+  margin: 8px 0 0;
+  font-size: 18px;
+  line-height: 24px;
+}
+.bar2 {
+  position: relative;
+  height: var(--h);
+}
+.bar2 i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--i);
+}
+.bar2 .yours {
+  background: var(--hand);
+}
+.whole {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+}
+.whole i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: color-mix(in srgb, var(--i) var(--k), var(--f));
+}
+.cuts {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 50%;
+}
+.cuts button {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -24px;
+  height: 48px;
+  width: 100%;
+  touch-action: none;
+  opacity: 1;
+  cursor: inherit;
+}
+.cuts button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  background: var(--hand);
+}
+.cuts .dot {
+  left: 50%;
+  margin-left: -16px;
+}
+.part {
+  position: absolute;
+  left: calc(50% + 16px);
+  right: 0;
+  top: 0;
+  line-height: 1.1;
+}
+.part b {
+  font-size: 30px;
+  font-weight: 760;
+  font-stretch: 80%;
+  line-height: 1;
+  font-feature-settings: 'tnum';
+}
+.part span {
+  display: block;
+  font-size: 17px;
+  font-weight: 640;
+  font-stretch: 88%;
+}
+.part small {
+  font-size: 15px;
+  font-weight: 600;
+  margin-left: 7px;
+}
+.part {
+  white-space: nowrap;
+}
+
+/* the primary button is white because it is your move */
+.go {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  margin: 12px var(--pad) 0;
+  background: var(--hand);
+  color: var(--handink);
+  font-weight: 720;
+  font-size: 19px;
+  width: calc(100% - 2 * var(--pad));
+  transition: transform 0.08s;
+}
+.go:active,
+.alt:active {
+  transform: translateY(2px);
+}
+.go[disabled] {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--i);
+  color: var(--i);
+  opacity: 0.45;
+  cursor: default;
+}
+.alt {
+  flex: none;
+  height: 48px;
+  margin: 6px var(--pad) 0;
+  font-weight: 650;
+  font-size: 16px;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* start and results */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--pad);
+  height: 32px;
+  flex: none;
+  font-size: 16px;
+  font-weight: 620;
+}
+.logo {
+  font-weight: 800;
+  font-stretch: 125%;
+  font-size: 23px;
+  letter-spacing: -0.03em;
+}
+
+.state {
+  padding: 18px var(--pad) 0;
+  font-size: 46px;
+  font-weight: 760;
+  font-stretch: 80%;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
+  flex: none;
+}
+
+/* the share card, and quieter buttons in a row under the main one */
+.card {
+  position: absolute;
+  left: 0;
+  display: block;
+  outline: 3px solid var(--i);
+  outline-offset: -3px;
+}
+.links {
+  display: flex;
+  flex: none;
+  padding: 0 var(--pad);
+  margin-top: 4px;
+}
+.links button {
+  flex: 1;
+  height: 44px;
+  font-weight: 650;
+  font-size: 15px;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* results */
+.asked {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  font-stretch: 88%;
+  line-height: 1.08 !important;
+}
+.score {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.score strong {
+  font-weight: 780;
+  font-stretch: 72%;
+  font-size: 84px;
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  font-feature-settings: 'tnum';
+}
+.score p {
+  font-size: 17px;
+  line-height: 1.25;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.after {
+  flex: none;
+  padding: 12px var(--pad) 0;
+}
+.fact {
+  font-size: 18px;
+  line-height: 1.32;
+  font-weight: 560;
+  text-wrap: pretty;
+}
+.srcs {
+  font-size: 13px;
+  margin-top: 7px;
+  line-height: 1.3;
+}
+.srcs a {
+  color: inherit;
+  text-underline-offset: 2px;
+  -webkit-user-select: text;
+  padding: 8px 0;
+}
+.late {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.late.on {
+  opacity: 1;
+}
+
+.lead {
+  text-wrap: balance;
+  font-size: 19px;
+  line-height: 1.32;
+  font-weight: 560;
+  padding: 12px var(--pad) 0;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 380px) {
+  h1 {
+    font-size: 28px;
+  }
+}
+@media (max-width: 380px) {
+  .state {
+    font-size: 42px;
+  }
+}
+@media (max-height: 600px) {
+  .state {
+    font-size: 34px;
+    padding-top: 9px;
+  }
+  .top {
+    height: 28px;
+  }
+  h1 {
+    font-size: 26px;
+  }
+  .head {
+    padding-top: 9px;
+  }
+  .stage {
+    margin-top: 10px;
+  }
+  .score strong {
+    font-size: 62px;
+  }
+  .score p {
+    font-size: 16px;
+  }
+  .fact {
+    font-size: 16px;
+    line-height: 1.28;
+  }
+  .go {
+    height: 50px;
+    margin-top: 9px;
+  }
+  .after {
+    padding-top: 9px;
+  }
+  .lead {
+    font-size: 17px;
+  }
+  .links button {
+    height: 44px;
+  }
+  .fig .num {
+    font-size: 60px;
+  }
+  .mark .num {
+    font-size: 36px;
+  }
+  .mark.you .num {
+    font-size: 26px;
+  }
+  .part b {
+    font-size: 25px;
+  }
+  .part span {
+    font-size: 16px;
+  }
+  .rail {
+    margin-top: 12px;
+  }
+}
+@media (min-width: 600px) and (min-height: 933px) {
+  #app {
+    top: 0;
+    bottom: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (min-height: 760px) {
+  .state {
+    font-size: 54px;
+    padding-top: 24px;
+  }
+  .fact {
+    font-size: 20px;
+  }
+}
+@media (max-height: 600px) {
+  .asked {
+    font-size: 19px !important;
+  }
+}
+
+/* color, line and map: same rule as the other controls, one thing to drag, in white */
+.zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  gap: 8px;
+  z-index: 3;
+}
+.zoom button {
+  width: 48px;
+  height: 48px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+  background: var(--f);
+  color: var(--i);
+  box-shadow: inset 0 0 0 2px var(--i);
+}
+
+.stage.map {
+  margin-left: 0;
+  margin-right: 0;
+  overflow: hidden;
+}
+.stage.map::after {
+  display: none;
+}
+.map canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 58px;
+  margin: -57px 0 0 -22px;
+  pointer-events: none;
+  transition: transform 0.16s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.map.on .pin {
+  transform: translateY(-12px);
+}
+.pinhole {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--hand);
+  border: 2px solid var(--handink);
+  pointer-events: none;
+  opacity: 0;
+}
+.map.on .pinhole {
+  opacity: 1;
+}
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 5px 9px;
+  font-size: 16px;
+  font-weight: 700;
+  font-stretch: 90%;
+  line-height: 1.1;
+  white-space: nowrap;
+  background: var(--hand);
+  color: var(--handink);
+}
+.tag.true {
+  background: var(--i);
+  color: var(--f);
+  box-shadow: 0 0 0 2px var(--f);
+}
+.plot {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+.plot text {
+  font:
+    640 15px Archivo,
+    system-ui,
+    sans-serif;
+  fill: var(--i);
+  font-feature-settings: 'tnum';
+}
+.plot .g {
+  stroke: var(--i);
+  stroke-width: 1;
+  opacity: 0.3;
+}
+.plot .k,
+.plot .y,
+.plot .r {
+  fill: none;
+  stroke-width: 7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke: var(--i);
+}
+.plot .y {
+  stroke: var(--hand);
+}
+.plot .gap {
+  fill: var(--i);
+  opacity: 0.22;
+}
+.plot .todo {
+  fill: var(--i);
+  opacity: 0.1;
+}
+.ctl.draw .dot {
+  left: 0;
+  top: 0;
+  margin: -16px 0 0 -16px;
+}
+.live {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 24px;
+  font-weight: 760;
+  font-stretch: 84%;
+  line-height: 1;
+  white-space: nowrap;
+  font-feature-settings: 'tnum';
+  padding: 6px 9px;
+  background: var(--hand);
+  color: var(--handink);
+  pointer-events: none;
+}
+.mix {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.scene {
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+  background: #ecebe7;
+  position: relative;
+}
+.scene svg {
+  overflow: visible;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pal {
+  flex: none;
+  height: 42%;
+  position: relative;
+}
+.pal canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pal .dot {
+  left: 0;
+  top: 0;
+  margin: -20px 0 0 -20px;
+  width: 40px;
+  height: 40px;
+  border-width: 4px;
+  border-color: #fff;
+  box-shadow: 0 0 0 2px #000;
+}
+.sw {
+  position: absolute;
+  bottom: 0;
+  padding: 7px 10px;
+  font-size: 16px;
+  font-weight: 700;
+  font-stretch: 90%;
+  background: #fff;
+  color: #111;
+}
+.redo {
+  position: absolute;
+  right: 0;
+  top: -6px;
+  height: 44px;
+  padding: 0 0 0 12px;
+  z-index: 3;
+  font-size: 16px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* the start screen before a game: what you do in each round */
+.how {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+.how li {
+  flex: 1;
+  max-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: clamp(16px, 2.5vh, 20px);
+  font-weight: 640;
+  border-top: 2px solid color-mix(in srgb, var(--i) 22%, var(--f));
+}
+.how li:last-child {
+  border-bottom: 2px solid color-mix(in srgb, var(--i) 22%, var(--f));
+}
+.how svg {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.how .f {
+  fill: currentColor;
+}
+.how .l {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+}
+.how .k {
+  fill: var(--f);
+  stroke: currentColor;
+  stroke-width: 3;
+}
+
+/* the start screen once a game has begun: one strip per round, as long as its score */
+.kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+.kinds li {
+  flex: 1;
+  max-height: 58px;
+  position: relative;
+}
+.kinds span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 14px;
+  font-weight: 680;
+  font-stretch: 92%;
+  font-size: clamp(15px, 2.4vh, 20px);
+}
+.kinds .ink {
+  background: var(--i);
+  color: var(--f);
+}
+
+/* round by round */
+.recap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  margin: 14px var(--pad) 0;
+  list-style: none;
+}
+.recap li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 0;
+  line-height: 1.15;
+  font-size: 18px;
+  font-weight: 640;
+  border-bottom: 2px solid color-mix(in srgb, var(--i) 22%, var(--f));
+}
+.recap span {
+  flex: 1;
+}
+.recap small {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  font-weight: 560;
+  font-stretch: 92%;
+}
+.recap b {
+  font-weight: 760;
+  font-stretch: 80%;
+  font-size: 26px;
+  font-feature-settings: 'tnum';
+}
+.recap i {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+  border: 1px solid var(--i);
+}
