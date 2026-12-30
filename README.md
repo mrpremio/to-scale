@@ -8,7 +8,7 @@ To Scale is a daily guessing game I made for friends: five questions a day, the 
 
 Every question has a real answer and its own way to guess: stretch a bar to the right size, match a color, draw the rest of a chart, find a place on a map. Then you see the real answer next to yours. The closer you are, the more points you get, up to 100 each.
 
-**Built with:** plain JavaScript, HTML and CSS, Canvas and SVG for the drawing, Natural Earth map data, Playwright for browser testing, and Claude Code. The full private version runs on Cloudflare Workers with a D1 database.
+**Built with:** plain JavaScript, HTML and CSS, Canvas and SVG for the drawing, Natural Earth map data, Playwright for browser testing, and frontier AI models. The full private version runs on Cloudflare Workers with a D1 database.
 
 <img src="docs/phone.png" width="260" alt="A round on a phone: a bar split into three parts by two lines you can drag">
 
